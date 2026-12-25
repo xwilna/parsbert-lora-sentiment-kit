@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Jupyter / Colab
+.ipynb_checkpoints/
+*.nbconvert.ipynb
+
+# Training outputs / checkpoints (baseline `results/` IS tracked on purpose)
+outputs/
+checkpoints/
+wandb/
+runs/
+*.pt
+*.bin
+*.safetensors
+*.ckpt
+*.pth
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

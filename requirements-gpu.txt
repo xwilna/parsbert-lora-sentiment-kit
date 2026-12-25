@@ -1,0 +1,10 @@
+# GPU fine-tuning stack (ParsBERT + Qwen2.5 LoRA/QLoRA). Tested on CUDA 12.x (Colab/Kaggle T4).
+# On Google Colab, PyTorch is preinstalled with CUDA; pip will keep the satisfied version.
+-r requirements.txt
+torch>=2.2
+accelerate>=0.30
+transformers>=4.44
+peft>=0.11
+bitsandbytes>=0.43  ; python_version >= "3.10"
+# bitsandbytes is required only for --use-4bit (QLoRA) on a CUDA GPU.
+# LoRA without --use-4bit works on any CUDA GPU without bitsandbytes.

@@ -1,0 +1,5 @@
+true\pred,negative,neutral,positive,support
+negative,5,4,1,10
+neutral,1,7,2,10
+positive,2,0,8,10
+total,8,11,11,30

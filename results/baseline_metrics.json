@@ -1,0 +1,247 @@
+{
+  "kind": "measured_local_cpu_baseline",
+  "note": "Numbers below were measured by running this script on CPU on the small sample fixture in data/sample_reviews.csv. They say nothing about ParsBERT or Qwen fine-tuning quality, which is not run here.",
+  "dataset": {
+    "path": "data/sample_reviews.csv",
+    "n_samples": 150,
+    "class_counts": {
+      "negative": 50,
+      "neutral": 50,
+      "positive": 50
+    },
+    "n_train": 120,
+    "n_test": 30,
+    "test_size": 0.2,
+    "seed": 42,
+    "normalization": {
+      "digit_strategy": "ascii",
+      "zwnj_strategy": "keep",
+      "remove_diacritics": true
+    }
+  },
+  "split": {
+    "train_class_counts": {
+      "negative": 40,
+      "neutral": 40,
+      "positive": 40
+    },
+    "test_class_counts": {
+      "negative": 10,
+      "neutral": 10,
+      "positive": 10
+    }
+  },
+  "primary_model": "tfidf_logreg",
+  "models": {
+    "tfidf_logreg": {
+      "algorithm": "TF-IDF (word 1-2 grams + char_wb 2-5 grams) + LogisticRegression",
+      "classifier": "LogisticRegression(C=5.0, max_iter=2000, solver=lbfgs)",
+      "metrics": {
+        "accuracy": 0.6666666666666666,
+        "macro_precision": 0.6628787878787878,
+        "macro_recall": 0.6666666666666666,
+        "macro_f1": 0.6613756613756614,
+        "weighted_precision": 0.6628787878787878,
+        "weighted_recall": 0.6666666666666666,
+        "weighted_f1": 0.6613756613756614,
+        "per_class": {
+          "negative": {
+            "precision": 0.625,
+            "recall": 0.5,
+            "f1": 0.5555555555555556,
+            "support": 10
+          },
+          "neutral": {
+            "precision": 0.6363636363636364,
+            "recall": 0.7,
+            "f1": 0.6666666666666666,
+            "support": 10
+          },
+          "positive": {
+            "precision": 0.7272727272727273,
+            "recall": 0.8,
+            "f1": 0.761904761904762,
+            "support": 10
+          }
+        },
+        "labels": [
+          "negative",
+          "neutral",
+          "positive"
+        ],
+        "support": 30,
+        "n_samples": 30,
+        "n_correct": 20,
+        "unmapped_predictions": 0,
+        "confusion_matrix": [
+          [
+            5,
+            4,
+            1
+          ],
+          [
+            1,
+            7,
+            2
+          ],
+          [
+            2,
+            0,
+            8
+          ]
+        ]
+      },
+      "cv": {
+        "n_splits": 5,
+        "folds": {
+          "test_accuracy": [
+            0.6333333333333333,
+            0.7,
+            0.8333333333333334,
+            0.5666666666666667,
+            0.6333333333333333
+          ],
+          "test_macro_f1": [
+            0.6360902255639097,
+            0.6979797979797979,
+            0.8319865319865319,
+            0.5676691729323308,
+            0.6275955589456733
+          ],
+          "test_weighted_f1": [
+            0.6360902255639097,
+            0.6979797979797979,
+            0.8319865319865319,
+            0.5676691729323308,
+            0.6275955589456733
+          ]
+        },
+        "mean": {
+          "accuracy": 0.6733333333333333,
+          "macro_f1": 0.6722642574816486,
+          "weighted_f1": 0.6722642574816486
+        },
+        "std": {
+          "accuracy": 0.09043106644167026,
+          "macro_f1": 0.08990715090813149,
+          "weighted_f1": 0.08990715090813149
+        }
+      },
+      "artifacts": {
+        "confusion_matrix_csv": "confusion_matrix_tfidf_logreg.csv",
+        "predictions_csv": "predictions_test_tfidf_logreg.csv",
+        "error_analysis_csv": "error_analysis_tfidf_logreg.csv",
+        "n_test_errors": 10
+      }
+    },
+    "tfidf_linearsvm": {
+      "algorithm": "TF-IDF (word 1-2 grams + char_wb 2-5 grams) + LinearSVC (softmax of decision_function used as heuristic confidence)",
+      "classifier": "LinearSVC(C=0.5)",
+      "metrics": {
+        "accuracy": 0.6666666666666666,
+        "macro_precision": 0.6638888888888889,
+        "macro_recall": 0.6666666666666666,
+        "macro_f1": 0.6609427609427608,
+        "weighted_precision": 0.6638888888888889,
+        "weighted_recall": 0.6666666666666666,
+        "weighted_f1": 0.6609427609427609,
+        "per_class": {
+          "negative": {
+            "precision": 0.625,
+            "recall": 0.5,
+            "f1": 0.5555555555555556,
+            "support": 10
+          },
+          "neutral": {
+            "precision": 0.7,
+            "recall": 0.7,
+            "f1": 0.7,
+            "support": 10
+          },
+          "positive": {
+            "precision": 0.6666666666666666,
+            "recall": 0.8,
+            "f1": 0.7272727272727272,
+            "support": 10
+          }
+        },
+        "labels": [
+          "negative",
+          "neutral",
+          "positive"
+        ],
+        "support": 30,
+        "n_samples": 30,
+        "n_correct": 20,
+        "unmapped_predictions": 0,
+        "confusion_matrix": [
+          [
+            5,
+            3,
+            2
+          ],
+          [
+            1,
+            7,
+            2
+          ],
+          [
+            2,
+            0,
+            8
+          ]
+        ]
+      },
+      "cv": {
+        "n_splits": 5,
+        "folds": {
+          "test_accuracy": [
+            0.6666666666666666,
+            0.7333333333333333,
+            0.8,
+            0.5666666666666667,
+            0.6333333333333333
+          ],
+          "test_macro_f1": [
+            0.6676691729323307,
+            0.7316866140395551,
+            0.8008305788626154,
+            0.5676691729323308,
+            0.6276094276094276
+          ],
+          "test_weighted_f1": [
+            0.6676691729323309,
+            0.7316866140395551,
+            0.8008305788626154,
+            0.5676691729323308,
+            0.6276094276094277
+          ]
+        },
+        "mean": {
+          "accuracy": 0.6799999999999999,
+          "macro_f1": 0.6790929932752519,
+          "weighted_f1": 0.6790929932752519
+        },
+        "std": {
+          "accuracy": 0.08055363982396382,
+          "macro_f1": 0.08097216513647904,
+          "weighted_f1": 0.08097216513647902
+        }
+      },
+      "artifacts": {
+        "confusion_matrix_csv": "confusion_matrix_tfidf_linearsvm.csv",
+        "predictions_csv": "predictions_test_tfidf_linearsvm.csv",
+        "error_analysis_csv": "error_analysis_tfidf_linearsvm.csv",
+        "n_test_errors": 10
+      }
+    }
+  },
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-6.12.123-guest-1.2-x86_64-with-glibc2.41",
+    "numpy": "2.5.4",
+    "scikit_learn": "1.10.0",
+    "generated_at_utc": "2026-12-25T13:55:11+00:00",
+    "runtime_seconds": 4.529
+  }
+}
