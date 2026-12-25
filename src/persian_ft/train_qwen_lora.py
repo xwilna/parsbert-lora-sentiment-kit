@@ -1,10 +1,15 @@
 """LoRA / QLoRA fine-tuning of Qwen2.5-1.5B-Instruct for Persian sentiment.
 
-This script is **GPU-ready but not executed by this repository's author on a
-GPU** — no accuracy numbers are claimed for it. It uses ``peft`` LoRA (with
-optional 4-bit QLoRA via ``bitsandbytes``) on instruction-formatted Persian
-sentiment examples and evaluates the fine-tuned adapter by generating a label
-word (مثبت / خنثی / منفی) for each test review.
+Executed end-to-end as a smoke test on a free Google Colab Tesla T4
+(2026-12-25, ``transformers 5.24.1`` / ``peft 0.22.0``, 4-bit NF4, ``r=16``,
+``alpha=32``) on the bundled 150-row synthetic fixture (105 train / 22 val /
+23 test). Measured test accuracy 0.6957, macro-F1 0.6898 with 0 unparsed
+outputs — see README.md for the full results table and split caveat. Use a
+real labeled corpus for meaningful numbers.
+
+It uses ``peft`` LoRA (with optional 4-bit QLoRA via ``bitsandbytes``) on
+instruction-formatted Persian sentiment examples and evaluates the fine-tuned
+adapter by generating a label word (مثبت / خنثی / منفی) for each test review.
 
 Features
 --------
@@ -60,7 +65,7 @@ from .labels import (
     parse_label_from_generation,
 )
 from .normalize import normalize
-from .train_parsbert import split_train_val_test
+from .train_parsbert import apply_training_args_compat, split_train_val_test
 
 DEFAULT_MODEL_NAME = "Qwen/Qwen2.5-1.5B-Instruct"
 DEFAULT_TARGET_MODULES = (
@@ -371,7 +376,6 @@ def run_training(args) -> dict:
         gradient_accumulation_steps=args.gradient_accumulation_steps,
         num_train_epochs=args.epochs,
         weight_decay=args.weight_decay,
-        warmup_ratio=args.warmup_ratio,
         logging_steps=args.logging_steps,
         save_strategy="epoch",
         save_total_limit=args.save_total_limit,
@@ -383,10 +387,7 @@ def run_training(args) -> dict:
         label_names=["labels"],
     )
     ta_params = inspect.signature(TrainingArguments.__init__).parameters
-    if "eval_strategy" in ta_params:
-        ta_kwargs["eval_strategy"] = "epoch"
-    else:  # transformers < 4.41
-        ta_kwargs["evaluation_strategy"] = "epoch"
+    apply_training_args_compat(ta_kwargs, ta_params, warmup_ratio=args.warmup_ratio)
 
     trainer = Trainer(
         model=peft_model,

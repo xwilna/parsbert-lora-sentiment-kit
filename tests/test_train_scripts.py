@@ -293,6 +293,36 @@ def _run_help(module: str) -> subprocess.CompletedProcess:
     )
 
 
+class TestTrainingArgsCompat:
+    def test_transformers_4x_uses_warmup_ratio_and_eval_strategy(self):
+        kwargs = {}
+        params = {"eval_strategy": None, "evaluation_strategy": None, "warmup_ratio": None, "warmup_steps": None}
+        train_parsbert.apply_training_args_compat(kwargs, params, warmup_ratio=0.1)
+        assert kwargs == {"eval_strategy": "epoch", "warmup_ratio": 0.1}
+
+    def test_transformers_5x_uses_warmup_steps_as_ratio(self):
+        kwargs = {}
+        params = {"eval_strategy": None, "warmup_steps": None}
+        train_parsbert.apply_training_args_compat(kwargs, params, warmup_ratio=0.03)
+        assert kwargs == {"eval_strategy": "epoch", "warmup_steps": 0.03}
+        assert "warmup_ratio" not in kwargs
+
+    def test_transformers_before_4_41_uses_evaluation_strategy(self):
+        kwargs = {}
+        params = {"evaluation_strategy": None, "warmup_ratio": None}
+        train_parsbert.apply_training_args_compat(kwargs, params, warmup_ratio=0.1)
+        assert kwargs == {"evaluation_strategy": "epoch", "warmup_ratio": 0.1}
+
+    def test_qwen_script_reuses_the_shared_helper(self):
+        assert train_qwen_lora.apply_training_args_compat is train_parsbert.apply_training_args_compat
+
+    def test_no_warmup_param_is_omitted_silently(self):
+        kwargs = {}
+        params = {"eval_strategy": None}
+        train_parsbert.apply_training_args_compat(kwargs, params, warmup_ratio=0.1)
+        assert kwargs == {"eval_strategy": "epoch"}
+
+
 class TestCliHelpWithoutHeavyDeps:
     def test_parsbert_help(self):
         res = _run_help("persian_ft.train_parsbert")

@@ -5,23 +5,25 @@
 A small, reproducible Persian sentiment analysis toolkit:
 
 - a **verified local CPU baseline** (TF-IDF + Logistic Regression / Linear SVM) with real, measured metrics;
-- **GPU-ready fine-tuning scripts** for **ParsBERT** (`HooshvareLab/bert-fa-base-uncased`, full or partial fine-tune, `fp16`, early stopping) and **Qwen2.5-1.5B-Instruct** (LoRA / QLoRA, instruction-formatted);
-- a ready-to-open **Google Colab T4 notebook**, a **model card template**, tests, Docker, and CI.
+- **fine-tuning scripts** for **ParsBERT** (`HooshvareLab/bert-fa-base-uncased`, full or partial fine-tune, `fp16`, early stopping) and **Qwen2.5-1.5B-Instruct** (LoRA / QLoRA, instruction-formatted), **executed end-to-end as a smoke test on a free Colab Tesla T4**;
+- a ready-to-open **Google Colab T4 notebook**, a **model card**, tests, Docker, and CI.
 
 > ## Honesty & status (read this first)
 >
 > | Component | Status | Numbers |
 > |---|---|---|
-> | TF-IDF + LogReg / Linear SVM baseline (`src/persian_ft/baseline.py`) | ✅ **Executed locally on CPU** | **Measured** — see table below |
-> | `train_parsbert.py` | 🟡 **GPU-ready, not executed** (no GPU in this environment) | `[TBD after GPU run]` |
-> | `train_qwen_lora.py` | 🟡 **GPU-ready, not executed** | `[TBD after GPU run]` |
-> | `notebooks/colab_finetune.ipynb` | 🟡 **Ready to run on Colab T4**, not executed | `[TBD after GPU run]` |
-> | `MODEL_CARD_TEMPLATE.md` | 📝 Template with placeholders | `[TBD after GPU run]` |
+> | TF-IDF + LogReg / Linear SVM baseline (`src/persian_ft/baseline.py`) | ✅ **Executed locally on CPU** (and reproduced on Colab T4) | **Measured** — see table below |
+> | `train_parsbert.py` | ✅ **Executed end-to-end on a free Colab Tesla T4** (2026-12-25, smoke test) | Accuracy **0.6522** · macro-F1 **0.6179** (23-row test split) |
+> | `train_qwen_lora.py` | ✅ **Executed end-to-end on a free Colab Tesla T4** (2026-12-25, smoke test) | Accuracy **0.6957** · macro-F1 **0.6898** (23-row test split) |
+> | `notebooks/colab_finetune.ipynb` | ✅ **Executed on Colab T4** (2026-12-25) | See the Tesla T4 table in §2 |
+> | `MODEL_CARD_TEMPLATE.md` | 📝 Model card filled with the 2026-12-25 T4 smoke-test run | See the Tesla T4 table in §2 |
 >
 > **No ParsBERT or Qwen accuracy number in this repository is fabricated or estimated.**
-> The only measured numbers are the CPU baseline numbers below, produced on the bundled
+> All measured numbers (CPU baseline and the single Colab T4 run) were produced on the bundled
 > 150-row **synthetic smoke-test fixture** (`data/sample_reviews.csv`) — they are a sanity
-> check for the pipeline, **not** a benchmark claim.
+> check for the pipeline, **not** a benchmark claim. The CPU baseline evaluates on a 30-row
+> test split, while ParsBERT and Qwen evaluate on a 23-row split, so their scores are not
+> computed on the same test set and are not strictly comparable.
 
 ---
 
@@ -83,16 +85,35 @@ Full artifacts (committed, reproducible with the same seed):
 
 ---
 
-## 2. GPU-ready fine-tuning (NOT executed here)
+## 2. GPU fine-tuning — measured on a free Colab Tesla T4 (smoke test)
 
-These scripts are complete, tested for CLI/help/pure helpers, and written to run on a free
-**Google Colab or Kaggle T4 (16 GB)**. They have **not** been run on a GPU by the repository
-author, so their metrics are `[TBD after GPU run]`.
+Both scripts were executed end-to-end on **2026-12-25** in a free Google Colab runtime with a
+**Tesla T4 (15.6 GB VRAM)**. Recorded environment: Python 3.13.18, torch 2.14.1+cu130,
+`transformers 5.24.1`, `peft 0.22.0`.
 
-| Model path | Script | Default config | Result |
-|---|---|---|---|
-| ParsBERT `HooshvareLab/bert-fa-base-uncased` | `src/persian_ft/train_parsbert.py` | 4 epochs, lr 2e-5, batch 16, max length 128, `fp16`, early stopping on val macro-F1 | `[TBD after GPU run]` |
-| Qwen2.5-1.5B-Instruct | `src/persian_ft/train_qwen_lora.py` | LoRA `r=16`, `alpha=32`, dropout 0.05, 4-bit NF4 optional (`--use-4bit`), 2 epochs, lr 1e-4, grad-accum 8 | `[TBD after GPU run]` |
+### Measured test results (`data/sample_reviews.csv`, 150-row synthetic fixture)
+
+| Model | Script / config | Test split | Accuracy | Macro-F1 | Notes |
+|---|---|---|---|---|---|
+| TF-IDF + Logistic Regression (CPU) | `baseline.py`, `C=5`, seed 42 | 30 rows | 0.6667 | 0.6614 | reproduced on Colab |
+| TF-IDF + Linear SVM (CPU) | `baseline.py`, `C=0.5`, seed 42 | 30 rows | 0.6667 | 0.6609 | reproduced on Colab |
+| ParsBERT `HooshvareLab/bert-fa-base-uncased` | `train_parsbert.py`: full fine-tune, `fp16`, 4 epochs, lr 2e-5, batch 16, max length 128, early stopping (patience 2) on val macro-F1 | 23 rows (105 train / 22 val / 23 test) | **0.6522** (15/23) | **0.6179** | runtime 125.5 s · 28 optimizer steps |
+| Qwen2.5-1.5B-Instruct QLoRA | `train_qwen_lora.py`: 4-bit NF4, LoRA `r=16`, `alpha=32`, dropout 0.05, 2 epochs, lr 1e-4, batch 2, grad-accum 8, max length 384 | 23 rows (105 train / 22 val / 23 test) | **0.6957** (16/23) | **0.6898** | runtime 73.2 s · 14 optimizer steps · **0 unparsed outputs** |
+
+**Split & fixture caveat (important):** the CPU baseline uses its own stratified 80/20 split
+(120 train / **30 test**, seed 42), whereas ParsBERT and Qwen use a stratified
+105 train / 22 val / **23 test** split (`--val-size 0.15 --test-size 0.15`, seed 42). The test
+sets therefore differ slightly and the numbers are **not** strictly comparable to each other.
+All of these numbers come from the bundled 150-row **synthetic smoke-test fixture** — a
+pipeline sanity check, not a real-world benchmark. On 23 test rows, one example is ~4.3
+accuracy points.
+
+**`transformers 5.24.1` compatibility fix:** Colab's preinstalled `transformers 5.24.1` removed
+`warmup_ratio` from `TrainingArguments`. Both scripts now inspect the installed signature:
+they pass `warmup_ratio` on `transformers` 4.x, and pass the same ratio via `warmup_steps`
+(a float in `[0, 1)` is interpreted as a fraction of total optimizer steps) on `transformers`
+5.x. The run above was produced after this fix; the JSON summaries still record
+`"warmup_ratio"`.
 
 ### Option A — Colab notebook (recommended)
 
@@ -155,12 +176,12 @@ The model is instruction-prompted to answer with one Persian label word
 adapter is evaluated by greedy generation on the held-out test split, and metrics, confusion
 matrix, predictions (with raw model output) and error analysis are written to `output_dir`.
 
-### After your GPU run
+### Re-running on a real dataset
 
-1. Copy the measured test accuracy / macro-F1 from `training_summary.json` into this README
-   (replace every `[TBD after GPU run]`).
-2. Fill [`MODEL_CARD_TEMPLATE.md`](MODEL_CARD_TEMPLATE.md) and publish it as the model card on
-   Hugging Face Hub.
+1. Replace `--data data/sample_reviews.csv` with a real labeled Persian corpus (larger than 150 rows).
+2. Copy the new measured test accuracy / macro-F1 from `training_summary.json` into this README
+   and into [`MODEL_CARD_TEMPLATE.md`](MODEL_CARD_TEMPLATE.md) (the card currently documents the
+   2026-12-25 smoke-test run), and report the exact test split size.
 3. Keep the CPU baseline numbers separate from model numbers — do not mix protocols or datasets.
 
 ---
@@ -198,14 +219,14 @@ parsbert-lora-sentiment-kit/
 │   ├── labels.py            # labels, label encoding, Persian label words, generation parser
 │   ├── evaluate.py          # metrics, confusion matrix CSV, error-analysis CSV, CLI
 │   ├── baseline.py          # CPU TF-IDF + LogReg / Linear SVM baseline (MEASURED)
-│   ├── train_parsbert.py    # HF Trainer script for ParsBERT (GPU-ready)
-│   └── train_qwen_lora.py   # peft LoRA / QLoRA script for Qwen2.5-1.5B (GPU-ready)
+│   ├── train_parsbert.py    # HF Trainer script for ParsBERT (T4 smoke-tested)
+│   └── train_qwen_lora.py   # peft LoRA / QLoRA script for Qwen2.5-1.5B (T4 smoke-tested)
 ├── notebooks/colab_finetune.ipynb   # Colab T4 notebook (valid JSON, nbformat 4)
 ├── data/sample_reviews.csv          # 150-row synthetic smoke-test fixture (50/class)
 ├── data/README.md                   # data provenance & honesty notes
 ├── results/                         # committed CPU baseline outputs (metrics/CM/errors)
 ├── tests/                           # pytest suite (normalization, labels, metrics, baseline, scripts)
-├── MODEL_CARD_TEMPLATE.md           # Hugging Face model card template ([TBD after GPU run])
+├── MODEL_CARD_TEMPLATE.md           # Hugging Face model card (filled with the 2026-12-25 T4 smoke-test run)
 ├── Dockerfile
 ├── requirements.txt                 # core CPU deps
 ├── requirements-gpu.txt             # torch / transformers / peft / accelerate / bitsandbytes
@@ -290,10 +311,11 @@ re-runs the CPU baseline and uploads the artifacts on Python 3.10 and 3.12.
 
 ## 8. Limitations
 
-- **No GPU was available when this repository was built.** ParsBERT and Qwen scripts are
-  carefully written and their non-GPU logic is unit-tested, but they have **never been executed**
-  end to end on a GPU. The first GPU run may reveal version-specific issues (transformers/peft
-  API drift); fix them in a PR and record the real numbers.
+- **GPU results are a smoke test only.** ParsBERT and Qwen were executed end to end on a free
+  Colab Tesla T4 (2026-12-25; `transformers 5.24.1`, `peft 0.22.0`) on the 150-row synthetic
+  fixture. The 23-row test split (ParsBERT 15/23, Qwen 16/23 correct) and the baseline's
+  different 30-row test split mean these numbers are neither a benchmark claim nor strictly
+  comparable to each other. Re-run on a real labeled corpus for meaningful results.
 - Metrics from the CPU baseline are from a 150-row **synthetic** fixture; they are not comparable
   to published Persian sentiment benchmarks.
 - The synthetic fixture is balanced and clean; real-world review data is imbalanced, longer,
@@ -312,15 +334,22 @@ re-runs the CPU baseline and uploads the artifacts on Python 3.10 and 3.12.
 ## 9. خلاصهٔ فارسی
 
 - این مخزن یک کیت کوچک و شفاف برای تحلیل احساسات فارسی است: یک **بیس‌لاین CPU واقعی و اندازه‌گیری‌شده**
-  (TF-IDF + رگرسیون لجستیک / SVM خطی) به‌همراه اسکریپت‌های **آمادهٔ اجرا روی GPU** برای
-  **ParsBERT** و **Qwen2.5-1.5B** (LoRA/QLoRA) و یک نوت‌بوک Colab (T4).
-- تنها اعداد واقعیِ تأییدشده، نتایج بیس‌لاین CPU روی فایل نمونهٔ ۱۵۰ ردیفی
-  (`data/sample_reviews.csv`) است: دقت ۰.۶۶۶۷ و Macro-F1 برابر ۰.۶۶۱۴ برای TF-IDF + LogReg
-  (آزمون ۳۰ نمونه‌ای، seed=42)؛ میانگین ۵-فولد CV برابر ۰.۶۷۳۳ ± ۰.۰۹۰۴ دقت و
-  ۰.۶۷۲۳ ± ۰.۰۸۹۹ Macro-F1.
-- **هیچ عددی برای ParsBERT یا Qwen ساخته نشده است**؛ این بخش‌ها هنوز روی GPU اجرا نشده‌اند و
-  جای نتایج آن‌ها `[TBD after GPU run]` است. پس از اجرا روی Colab/Kaggle، اعداد واقعی را در
-  README و `MODEL_CARD_TEMPLATE.md` جای‌گذاری کنید.
+  (TF-IDF + رگرسیون لجستیک / SVM خطی) به‌همراه اسکریپت‌های **ParsBERT** و **Qwen2.5-1.5B** (LoRA/QLoRA)
+  که به‌صورت آزمایش دودی (smoke test) روی یک **Tesla T4 رایگان Colab** اجرا شده‌اند، و یک نوت‌بوک Colab (T4).
+- اعداد اندازه‌گیری‌شده روی فایل نمونهٔ ۱۵۰ ردیفی مصنوعی (`data/sample_reviews.csv`):
+  - بیس‌لاین CPU (آزمون ۳۰ نمونه‌ای، seed=42): دقت ۰.۶۶۶۷ و Macro-F1 برابر ۰.۶۶۱۴ برای TF-IDF + LogReg
+    (و ۰.۶۶۰۹ برای Linear SVM)؛ میانگین ۵-فولد CV برابر ۰.۶۷۳۳ ± ۰.۰۹۰۴ دقت و ۰.۶۷۲۳ ± ۰.۰۸۹۹ Macro-F1.
+  - ParsBERT (`HooshvareLab/bert-fa-base-uncased`، fp16، ۴ اپوک، Tesla T4، ۱۲۵٫۵ ثانیه): دقت **۰.۶۵۲۲**
+    (۱۵ از ۲۳) و Macro-F1 **۰.۶۱۷۹** روی تقسیم آزمایش ۲۳ نمونه‌ای.
+  - Qwen2.5-1.5B-Instruct QLoRA (۴-بیت NF4، r=16، alpha=32، ۲ اپوک، Tesla T4، ۷۳٫۲ ثانیه): دقت **۰.۶۹۵۷**
+    (۱۶ از ۲۳)، Macro-F1 **۰.۶۸۹۸**، بدون خروجی تجزیه‌نشده.
+- **هیچ عددی ساخته یا تخمین زده نشده است**؛ همهٔ اعداد از اجرای واقعی روی همان فایل نمونهٔ مصنوعی
+  هستند و نه یک بنچمارک واقعی. تقسیم آزمایش بیس‌لاین ۳۰ نمونه‌ای است اما ParsBERT و Qwen روی
+  تقسیم ۲۳ نمونه‌ای (۱۰۵ آموزش / ۲۲ اعتبارسنجی / ۲۳ آزمایش) ارزیابی شده‌اند، پس اعداد آن‌ها
+  کاملاً هم‌سنگ نیستند.
+- نکتهٔ سازگاری: در `transformers 5.24.1` پارامتر `warmup_ratio` از `TrainingArguments` حذف شده؛
+  اسکریپت‌ها اکنون نسبت گرم‌کردن را روی نسخه‌های ۵+ از طریق `warmup_steps` (عدد اعشاری کوچک‌تر از ۱
+  به‌عنوان نسبت گام‌ها) و روی نسخه‌های ۴ از طریق `warmup_ratio` می‌فرستند.
 - دادهٔ نمونه مصنوعی و صرفاً برای آزمایش سریع پایپ‌لاین است؛ برای آموزش جدی از یک پیکرهٔ فارسی
   بزرگ‌تر و با مجوز مشخص استفاده کنید.
 

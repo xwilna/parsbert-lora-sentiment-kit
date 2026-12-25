@@ -57,21 +57,41 @@ def test_notebook_is_valid_nbformat4():
     assert "HooshvareLab/bert-fa-base-uncased" in all_source
     assert "Qwen/Qwen2.5-1.5B-Instruct" in all_source
     assert "--use-4bit" in all_source
-    assert "[TBD after GPU run]" in all_source
+    assert "Tesla T4" in all_source
+    assert "0.6522" in all_source and "0.6179" in all_source
+    assert "0.6957" in all_source and "0.6898" in all_source
+    assert "23 rows" in all_source and "30 rows" in all_source
+    assert "[TBD after GPU run]" not in all_source
 
 
-def test_readme_separates_measured_and_gpu_placeholders():
+def test_readme_records_measured_baseline_and_t4_results():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "Measured locally" in readme
-    assert "NOT executed here" in readme
-    assert "[TBD after GPU run]" in readme
+    assert "Tesla T4" in readme
     assert "0.6667" in readme and "0.6614" in readme
+    assert "0.6522" in readme and "0.6179" in readme
+    assert "0.6957" in readme and "0.6898" in readme
+    assert "23-row" in readme and "30-row" in readme
+    assert "transformers 5.24.1" in readme
+    assert "[TBD after GPU run]" not in readme
 
 
-def test_model_card_template_has_placeholders():
+def test_model_card_records_measured_t4_smoke_test():
     card = (ROOT / "MODEL_CARD_TEMPLATE.md").read_text(encoding="utf-8")
-    assert "[TBD after GPU run]" in card
-    assert card.count("[TBD after GPU run") >= 20
+    assert "Tesla T4" in card
+    assert "synthetic" in card.lower()
+    assert "0.6522" in card and "0.6179" in card
+    assert "0.6957" in card and "0.6898" in card
+    assert "[TBD after GPU run" not in card
+
+
+def test_train_scripts_handle_transformers5_warmup_compat():
+    parsbert = (ROOT / "src" / "persian_ft" / "train_parsbert.py").read_text(encoding="utf-8")
+    qwen = (ROOT / "src" / "persian_ft" / "train_qwen_lora.py").read_text(encoding="utf-8")
+    assert "apply_training_args_compat" in parsbert and "apply_training_args_compat" in qwen
+    assert 'ta_kwargs["warmup_steps"] = warmup_ratio' in parsbert
+    assert "warmup_ratio=args.warmup_ratio," not in parsbert
+    assert "warmup_ratio=args.warmup_ratio," not in qwen
 
 
 def test_ci_workflow_references_tests_and_baseline():
